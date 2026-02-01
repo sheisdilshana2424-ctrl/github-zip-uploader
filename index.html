@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub ZIP Uploader</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>GitHub ZIP Uploader</h1>
+        <p class="subtitle">Upload ZIP files directly to your GitHub repository</p>
+
+        <form id="uploadForm">
+            <div class="form-group">
+                <label for="token">GitHub Personal Access Token</label>
+                <input 
+                    type="password" 
+                    id="token" 
+                    placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" 
+                    required
+                >
+                <small>Token is never stored. Only used for this session.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="username">GitHub Username</label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    placeholder="your-username" 
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="repo">Repository Name</label>
+                <input 
+                    type="text" 
+                    id="repo" 
+                    placeholder="my-repo" 
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="zipFile">ZIP File</label>
+                <input 
+                    type="file" 
+                    id="zipFile" 
+                    accept=".zip" 
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn-upload">Upload to GitHub</button>
+        </form>
+
+        <div id="statusLog" class="status-log"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
