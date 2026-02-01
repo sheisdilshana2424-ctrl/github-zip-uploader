@@ -1,8 +1,13 @@
 const form = document.getElementById('uploadForm');
 const statusLog = document.getElementById('statusLog');
 const uploadBtn = document.querySelector('.btn-upload');
+const rootFolderModal = document.getElementById('rootFolderModal');
+const modalQuestion = document.getElementById('modalQuestion');
+const btnKeepFolder = document.getElementById('btnKeepFolder');
+const btnStripFolder = document.getElementById('btnStripFolder');
 
 let logEntries = [];
+let userChoiceForRootFolder = null;
 
 function addLog(message, type = 'info') {
     const timestamp = new Date().toLocaleTimeString();
@@ -34,6 +39,48 @@ function arrayBufferToBase64(buffer) {
         binary += String.fromCharCode(bytes[i]);
     }
     return btoa(binary);
+}
+
+function detectSingleRootFolder(files) {
+    if (files.length === 0) return null;
+
+    // Get all root-level paths (first part before /)
+    const rootFolders = new Set();
+    for (const { path } of files) {
+        const parts = path.split('/');
+        rootFolders.add(parts[0]);
+    }
+
+    // If there's exactly one root folder, return it
+    if (rootFolders.size === 1) {
+        return Array.from(rootFolders)[0];
+    }
+
+    return null;
+}
+
+function showRootFolderModal(folderName) {
+    return new Promise((resolve) => {
+        modalQuestion.textContent = `Keep the first folder name "${folderName}"?`;
+        rootFolderModal.classList.add('active');
+
+        const handleKeep = () => {
+            rootFolderModal.classList.remove('active');
+            btnKeepFolder.removeEventListener('click', handleKeep);
+            btnStripFolder.removeEventListener('click', handleStrip);
+            resolve(true);
+        };
+
+        const handleStrip = () => {
+            rootFolderModal.classList.remove('active');
+            btnKeepFolder.removeEventListener('click', handleKeep);
+            btnStripFolder.removeEventListener('click', handleStrip);
+            resolve(false);
+        };
+
+        btnKeepFolder.addEventListener('click', handleKeep);
+        btnStripFolder.addEventListener('click', handleStrip);
+    });
 }
 
 async function uploadFileToGitHub(token, username, repo, filePath, fileContent) {
@@ -84,9 +131,32 @@ async function processZipFile(zipFile, token, username, repo) {
 
         addLog(`Found ${files.length} file(s) to upload`, 'info');
 
-        for (let i = 0; i < files.length; i++) {
-            const { path, file } = files[i];
+        // Detect if there's a single root folder
+        const singleRootFolder = detectSingleRootFolder(files);
+        let keepRootFolder = true;
+
+        if (singleRootFolder) {
+            addLog(`Detected single root folder: "${singleRootFolder}"`, 'info');
+            keepRootFolder = await showRootFolderModal(singleRootFolder);
             
+            if (keepRootFolder) {
+                addLog(`Keeping folder structure as-is`, 'info');
+            } else {
+                addLog(`Stripping root folder "${singleRootFolder}" from paths`, 'info');
+            }
+        }
+
+        for (let i = 0; i < files.length; i++) {
+            let { path, file } = files[i];
+            
+            // Strip root folder if user chose NO
+            if (!keepRootFolder && singleRootFolder) {
+                const prefix = singleRootFolder + '/';
+                if (path.startsWith(prefix)) {
+                    path = path.substring(prefix.length);
+                }
+            }
+
             try {
                 addLog(`Uploading (${i + 1}/${files.length}): ${path}`, 'info');
                 
